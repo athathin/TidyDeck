@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="TidyDeck.Tests/TidyDeck.Tests.csproj" />
+  <Project Path="TidyDeck/TidyDeck.csproj" />
+</Solution>
