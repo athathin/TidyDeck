@@ -71,6 +71,7 @@ internal static class TrayMenu
         var height = menu.Padding.Vertical + 2;
         foreach (Forms.ToolStripItem item in menu.Items)
         {
+            if (!item.Available) continue; // a hidden item takes no room
             var size = item.GetPreferredSize(Size.Empty);
             width = Math.Max(width, size.Width);
             height += size.Height + item.Margin.Vertical;

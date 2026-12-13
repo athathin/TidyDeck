@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -266,12 +266,12 @@ internal sealed class App(bool startHidden) : Application
         menu.Items.Add(TrayMenu.Item("Layouts…", G.Layouts, (_, _) => ShowPage("layouts")));
         menu.Items.Add(TrayMenu.Separator());
         menu.Items.Add(TrayMenu.Item("Exit", TrayMenu.ExitGlyph, (_, _) => Quit()));
-        TrayMenu.Fit(menu);
         // the undo line says what it would undo (hidden when there's nothing)
         void UndoLine()
         {
             undo.Text = Desk.UndoText ?? "Undo";
             undo.Visible = Desk.UndoText is not null;
+            TrayMenu.Fit(menu); // the menu's height follows the undo line, so no empty row when it's hidden
         }
         UndoLine();
         Desk.UndoChanged += UndoLine;
