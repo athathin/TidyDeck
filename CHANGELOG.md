@@ -3,6 +3,12 @@
 What changed in each version of TidyDeck. The newest version is always on the
 [releases page](https://github.com/athathin/TidyDeck/releases/latest), and TidyDeck installs it by itself (Settings › Updates).
 
+## 0.1.3 (13 Dec 2026)
+
+Bug fixes:
+- The tray menu's Undo line is always there now (greyed out when there's nothing to undo) instead of leaving an empty row.
+- The tray menu's highlight lines up with the menu: the same gap on both sides, like the separator lines.
+
 ## 0.1.2 (13 Dec 2026)
 
 Bug fixes:

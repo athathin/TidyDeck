@@ -266,12 +266,12 @@ internal sealed class App(bool startHidden) : Application
         menu.Items.Add(TrayMenu.Item("Layouts…", G.Layouts, (_, _) => ShowPage("layouts")));
         menu.Items.Add(TrayMenu.Separator());
         menu.Items.Add(TrayMenu.Item("Exit", TrayMenu.ExitGlyph, (_, _) => Quit()));
-        // the undo line says what it would undo (hidden when there's nothing)
+        // the undo line says what it would undo (greyed out when there's nothing)
         void UndoLine()
         {
             undo.Text = Desk.UndoText ?? "Undo";
-            undo.Visible = Desk.UndoText is not null;
-            TrayMenu.Fit(menu); // the menu's height follows the undo line, so no empty row when it's hidden
+            undo.Enabled = Desk.UndoText is not null;
+            TrayMenu.Fit(menu); // the menu's width follows the undo line's text
         }
         UndoLine();
         Desk.UndoChanged += UndoLine;
