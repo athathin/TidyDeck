@@ -13,7 +13,7 @@
 		<ApplicationIcon>Assets\icon.ico</ApplicationIcon>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<StartupObject>TidyDeck.Program</StartupObject>
-		<Version>0.1.0</Version>
+		<Version>0.1.1</Version>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<!-- the DPI awareness is in app.manifest on purpose: WPF reads it from there (WinForms is only used for the tray icon) -->
 		<NoWarn>$(NoWarn);WFO0003;CA1416</NoWarn>
