@@ -324,7 +324,7 @@ internal static class Native
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
-    public static void DarkTitleBar(IntPtr window) => SetDwm(window, 20, 1);
+    public static void DarkTitleBar(IntPtr window) => SetDwm(window, 20, DeckUpdates.Theme.TitleBarDark);
 
     /// <summary>Small rounded corners (Windows 11) and a border color (0x00BBGGRR).</summary>
     public static void RoundSmall(IntPtr window, int border)

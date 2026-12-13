@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using TidyDeck.Services;
+using K = DeckUpdates.SettingsKit;
 using TidyDeck.Shell;
 
 namespace TidyDeck;
@@ -330,101 +331,85 @@ internal sealed partial class MainWindow
 
     private static readonly int[] InstallerDays = [30, 90, 180, 365];
 
-    private UIElement SettingsPage()
+    /// <summary>The settings window (the same in every Deck app).</summary>
+    public void ShowSettings() => K.Show(this, null,
+        new DeckUpdates.SettingsSection("General", "\uE713", GeneralSettings),
+        new DeckUpdates.SettingsSection("Boxes", "\uF0E2", BoxSettings),
+        new DeckUpdates.SettingsSection("Auto-sort", "\uE8CB", AutoSortCard),
+        new DeckUpdates.SettingsSection("Clean up", "\uE74D", CleanSettings));
+
+    private UIElement GeneralSettings()
     {
         var s = Store.Current;
         var desk = Host.Desk;
-        var panel = new StackPanel();
-
-        var start = Ui.Switch("Start with Windows", Services.Startup.On, on => Services.Startup.Set(on));
-        panel.Children.Add(Ui.Card("Starting", "The boxes are only there while TidyDeck runs, so it starts with Windows (in the tray).", start));
-
-        var hiding = new StackPanel();
-        hiding.Children.Add(Ui.Switch("Double-click the desktop to hide everything", s.DoubleClickHide, on => Store.Update(x => x.DoubleClickHide = on)));
-        var loose = Ui.Switch("Also hide the icons that aren't in a box", s.HideLooseToo, on => Store.Update(x => x.HideLooseToo = on));
-        loose.Margin = new Thickness(0, 12, 0, 0);
-        hiding.Children.Add(loose);
-        panel.Children.Add(Ui.Card("Hiding", "Double-click an empty part of the desktop to hide the boxes (and the other icons); double-click again to bring them back. The tray menu has \"Hide the desktop\" too.", hiding));
-
-        var front = Ui.Switch("Win+Shift+D brings the boxes over every window", s.FrontHotkey, on =>
+        var removeAll = K.CardButton("Remove every box", () =>
         {
-            Store.Update(x => x.FrontHotkey = on);
-            if (!desk.Hotkey(on) && on) Dialog.Tell(this, "Win+Shift+D is taken", "Another program already uses Win+Shift+D, so Windows won't give it to TidyDeck. The tray menu's \"Bring the boxes forward\" does the same.");
-        });
-        panel.Children.Add(Ui.Card("Boxes over the windows",
-            "Press it to use your boxes without minimizing anything: type to search every box at once (Enter opens the only match), Esc or the key again puts them back. " +
-            "Clicking another program's window does too.", front));
+            if (!Dialog.Confirm(K.Open ?? this, "Remove every box?", "Their files and folders go back onto the desktop; folder portals just go. Nothing is deleted, and a snapshot of the layout is taken first.", "Remove every box")) return;
+            desk.RemoveAll();
+            K.Refresh();
+        }, danger: true);
+        removeAll.IsEnabled = desk.Boxes.Count > 0;
+        return K.Stack(
+            K.Heading("Starting TidyDeck", first: true),
+            K.Switch("Start with Windows", "The boxes are only there while TidyDeck runs, so it starts with Windows (in the tray).", Services.Startup.On, on => Services.Startup.Set(on)),
+            K.Heading("Hiding"),
+            K.Switch("Double-click the desktop to hide everything", "Double-click an empty part of the desktop to hide the boxes; double-click again to bring them back. The tray menu has \"Hide the desktop\" too.",
+                s.DoubleClickHide, on => Store.Update(x => x.DoubleClickHide = on)),
+            K.Switch("Also hide the icons that aren't in a box", null, s.HideLooseToo, on => Store.Update(x => x.HideLooseToo = on)),
+            K.Switch("Win+Shift+D brings the boxes over every window",
+                "Use your boxes without minimizing anything: type to search every box at once (Enter opens the only match), Esc or the key again puts them back. Clicking another program's window does too.",
+                s.FrontHotkey, on =>
+                {
+                    Store.Update(x => x.FrontHotkey = on);
+                    if (!desk.Hotkey(on) && on) Dialog.Tell(K.Open ?? this, "Win+Shift+D is taken", "Another program already uses Win+Shift+D, so Windows won't give it to TidyDeck. The tray menu's \"Bring the boxes forward\" does the same.");
+                }),
+            K.Heading("This PC"),
+            K.Card("Start over", "Each box keeps its files in its own folder in " + Paths.Storage + " (they stay there when TidyDeck isn't running). Removing every box puts them all back onto the desktop.", null, removeAll),
+            K.Card("TidyDeck " + App.VersionText, "Everything stays on this PC. Settings and layouts are in " + Paths.Data + ".", null, K.CardButton("Open that folder", () =>
+            {
+                try { Process.Start(new ProcessStartInfo(Paths.Data) { UseShellExecute = true }); }
+                catch (Exception e) { Log.Write(e, "Open data folder"); }
+            })));
+    }
 
-        panel.Children.Add(AutoSortCard());
-
+    private UIElement BoxSettings()
+    {
+        var s = Store.Current;
+        var desk = Host.Desk;
         var look = new StackPanel();
-        void Redraw()
-        {
-            desk.Redraw();
-        }
         look.Children.Add(Ui.Label("Color", 0));
         look.Children.Add(Ui.Choices("color", [.. BoxColors.Select(c => c.Name)], Array.FindIndex(BoxColors, c => string.Equals(c.Hex, s.BoxColor, StringComparison.OrdinalIgnoreCase)),
-            i => { Store.Update(x => x.BoxColor = BoxColors[i].Hex); Redraw(); }, "Color"));
+            i => { Store.Update(x => x.BoxColor = BoxColors[i].Hex); desk.Redraw(); }, "Color"));
         look.Children.Add(Ui.Label("See-through", 8));
         var opacity = Array.FindIndex(Opacities, o => Math.Abs(o.Value - s.BoxOpacity) < 0.01);
-        look.Children.Add(Ui.Choices("opacity", [.. Opacities.Select(o => o.Name)], opacity, i => { Store.Update(x => x.BoxOpacity = Opacities[i].Value); Redraw(); }, "See-through"));
+        look.Children.Add(Ui.Choices("opacity", [.. Opacities.Select(o => o.Name)], opacity, i => { Store.Update(x => x.BoxOpacity = Opacities[i].Value); desk.Redraw(); }, "See-through"));
         look.Children.Add(Ui.Label("Icon size", 8));
-        look.Children.Add(Ui.Choices("icons", ["Small", "Medium", "Large", "Extra large"], Array.IndexOf(IconSizes, s.IconSize), i => { Store.Update(x => x.IconSize = IconSizes[i]); Redraw(); }, "Icon size"));
-        var snap = Ui.Switch("Snap to screen edges and other boxes", s.Snap, on => Store.Update(x => x.Snap = on));
-        snap.Margin = new Thickness(0, 12, 0, 0);
-        look.Children.Add(snap);
-        var peek = Ui.Switch("Open a rolled-up box while the mouse is over it", s.PeekRolled, on => Store.Update(x => x.PeekRolled = on));
-        peek.Margin = new Thickness(0, 12, 0, 0);
-        look.Children.Add(peek);
-        panel.Children.Add(Ui.Card("Boxes", "How every box looks (a box's own color and icon size, from its right-click menu, come first).", look));
+        look.Children.Add(Ui.Choices("icons", ["Small", "Medium", "Large", "Extra large"], Array.IndexOf(IconSizes, s.IconSize), i => { Store.Update(x => x.IconSize = IconSizes[i]); desk.Redraw(); }, "Icon size"));
+        return K.Stack(
+            K.Heading("Look", first: true),
+            K.Card("Every box", "A box's own color and icon size, from its right-click menu, come first.", look),
+            K.Heading("Moving and opening"),
+            K.Switch("Snap to screen edges and other boxes", null, s.Snap, on => Store.Update(x => x.Snap = on)),
+            K.Switch("Open a rolled-up box while the mouse is over it", null, s.PeekRolled, on => Store.Update(x => x.PeekRolled = on)));
+    }
 
-        var clean = new StackPanel();
-        clean.Children.Add(Ui.Switch("Look once a week and say when something's found", s.JunkReminder, on => Store.Update(x => x.JunkReminder = on)));
-        var downloads = Ui.Switch("Look in Downloads too", s.ScanDownloads, on => { Store.Update(x => x.ScanDownloads = on); _junk = null; });
-        downloads.Margin = new Thickness(0, 12, 0, 0);
-        clean.Children.Add(downloads);
-        clean.Children.Add(Ui.Label("Installers count as old after", 14));
-        clean.Children.Add(Ui.Choices("installers", [.. InstallerDays.Select(d => d < 365 ? $"{d} days" : "A year")], Array.IndexOf(InstallerDays, s.OldInstallerDays),
-            i => { Store.Update(x => x.OldInstallerDays = InstallerDays[i]); _junk = null; }, "Installers count as old after"));
+    private UIElement CleanSettings()
+    {
+        var s = Store.Current;
+        var installers = Ui.Choices("installers", [.. InstallerDays.Select(d => d < 365 ? $"{d} days" : "A year")], Array.IndexOf(InstallerDays, s.OldInstallerDays),
+            i => { Store.Update(x => x.OldInstallerDays = InstallerDays[i]); _junk = null; }, "Installers count as old after");
+        var stack = K.Stack(
+            K.Switch("Look once a week and say when something's found", "Nothing is ever binned without asking: the weekly look only says what it found.", s.JunkReminder, on => Store.Update(x => x.JunkReminder = on)),
+            K.Switch("Look in Downloads too", null, s.ScanDownloads, on => { Store.Update(x => x.ScanDownloads = on); _junk = null; }),
+            K.Card("Installers count as old after", null, installers));
         if (s.NotJunk.Count > 0)
-        {
-            var forget = Ui.Button(G.Restore, $"List the {s.NotJunk.Count} \"not junk\" file{(s.NotJunk.Count == 1 ? "" : "s")} again", () =>
+            stack.Children.Add(K.Card("Files marked \"not junk\"", $"{s.NotJunk.Count} file{(s.NotJunk.Count == 1 ? "" : "s")} left out of Clean up.", null, K.CardButton("List them again", () =>
             {
                 Store.Update(x => x.NotJunk.Clear());
                 _junk = null;
-                Go("settings");
-            });
-            forget.HorizontalAlignment = HorizontalAlignment.Left;
-            forget.Margin = new Thickness(0, 8, 0, 0);
-            clean.Children.Add(forget);
-        }
-        panel.Children.Add(Ui.Card("Clean up", "Nothing is ever binned without asking: the weekly look only says what it found.", clean));
-
-        var reset = new StackPanel();
-        var removeAll = Ui.Button(G.Delete, "Remove every box", () =>
-        {
-            if (!Dialog.Confirm(this, "Remove every box?", "Their files and folders go back onto the desktop; folder portals just go. Nothing is deleted, and a snapshot of the layout is taken first.", "Remove every box")) return;
-            desk.RemoveAll();
-            Go("settings");
-        });
-        removeAll.HorizontalAlignment = HorizontalAlignment.Left;
-        removeAll.IsEnabled = desk.Boxes.Count > 0;
-        reset.Children.Add(removeAll);
-        panel.Children.Add(Ui.Card("Start over", "Each box keeps its files in its own folder in " + Paths.Storage + " (they stay there when TidyDeck isn't running). Removing every box puts them all back onto the desktop.", reset));
-
-        var about = new StackPanel();
-        about.Children.Add(new TextBlock { Text = "TidyDeck " + App.VersionText, FontSize = 13.5 });
-        about.Children.Add(Ui.Muted("Everything stays on this PC. Settings and layouts are in " + Paths.Data + ".", margin: new Thickness(0, 4, 0, 10)));
-        var open = Ui.Button(G.Folder, "Open that folder", () =>
-        {
-            try { Process.Start(new ProcessStartInfo(Paths.Data) { UseShellExecute = true }); }
-            catch (Exception e) { Log.Write(e, "Open data folder"); }
-        });
-        open.HorizontalAlignment = HorizontalAlignment.Left;
-        about.Children.Add(open);
-        panel.Children.Add(Ui.Card("Updates", "New versions of TidyDeck, from its GitHub page.", DeckUpdates.UpdatesPanel.Create(this)));
-        panel.Children.Add(Ui.Card("About", "", about));
-        return Scroll(panel);
+                K.Refresh();
+            })));
+        return stack;
     }
 
     /// <summary>Settings › Auto-sort: on/off, how long a new file waits, and the user's own rules.</summary>
@@ -433,7 +418,7 @@ internal sealed partial class MainWindow
         var s = Store.Current;
         var desk = Host.Desk;
         var panel = new StackPanel();
-        panel.Children.Add(Ui.Switch("Put new desktop files in a box by themselves", s.AutoSort, on => { Store.Update(x => x.AutoSort = on); Go("settings"); }));
+        panel.Children.Add(Ui.Switch("Put new desktop files in a box by themselves", s.AutoSort, on => { Store.Update(x => x.AutoSort = on); K.Refresh(); }));
         panel.Children.Add(Ui.Label("After it's been on the desktop for", 14));
         int[] delays = [5, 10, 30, 60, 300];
         panel.Children.Add(Ui.Choices("autodelay", ["5 seconds", "10 seconds", "30 seconds", "A minute", "5 minutes"], Array.IndexOf(delays, s.AutoSortDelay),
@@ -448,7 +433,7 @@ internal sealed partial class MainWindow
             var rule = s.AutoRules[i];
             var target = boxes.FirstOrDefault(b => b.Id == rule.Box)?.Title ?? "(a box that's gone)";
             var row = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
-            var remove = Ui.IconButton(G.Delete, "Remove the rule for " + rule.Pattern, () => { Store.Update(x => x.AutoRules.RemoveAt(index)); Go("settings"); }, 13);
+            var remove = Ui.IconButton(G.Delete, "Remove the rule for " + rule.Pattern, () => { Store.Update(x => x.AutoRules.RemoveAt(index)); K.Refresh(); }, 13);
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
             row.Children.Add(new TextBlock { Text = $"{rule.Pattern}   →   {target}", VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -467,7 +452,7 @@ internal sealed partial class MainWindow
                 if (text.Length == 0 || pick.SelectedIndex < 0) return;
                 var id = boxes[pick.SelectedIndex].Id;
                 Store.Update(x => x.AutoRules.Add(new AutoRule { Pattern = text, Box = id }));
-                Go("settings");
+                K.Refresh();
             });
             add.Children.Add(Ui.HintBox(pattern, "*.png; Screenshot*; invoice"));
             add.Children.Add(pick);
@@ -477,8 +462,8 @@ internal sealed partial class MainWindow
             panel.Children.Add(Ui.Muted("* matches anything, ? one letter; \".pdf\" = that kind of file; a plain word = names containing it. Separate several with ;", 12, new Thickness(0, 6, 0, 0)));
         }
         else panel.Children.Add(Ui.Muted("Make a desktop box first, then rules can send files to it.", 12.5, new Thickness(0, 4, 0, 0)));
-        return Ui.Card("Auto-sort",
+        return K.Stack(K.Card("Sorting new files",
             "New files and folders on the desktop go into a box once they stop changing. It never touches files still downloading or open, hidden files, " +
-            "things TidyDeck or you just put on the desktop, or folders that break when moved. Ctrl+Z in a box (or the tray menu) puts the last one back.", panel);
+            "things TidyDeck or you just put on the desktop, or folders that break when moved. Ctrl+Z in a box (or the tray menu) puts the last one back.", panel));
     }
 }

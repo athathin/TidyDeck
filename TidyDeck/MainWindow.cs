@@ -64,7 +64,7 @@ internal sealed partial class MainWindow : Window
             _leavePage?.Invoke();
             _leavePage = null;
         };
-        Loaded += (_, _) => Go(Pages.Any(p => p.Page == s.Page) || s.Page == "settings" ? s.Page : "boxes");
+        Loaded += (_, _) => Go(Pages.Any(p => p.Page == s.Page) ? s.Page : "boxes");
     }
 
     private void SaveSize() => Store.Update(x =>
@@ -130,6 +130,12 @@ internal sealed partial class MainWindow : Window
     /// <summary>Opens a page.</summary>
     public void Go(string page)
     {
+        if (page == "settings")
+        {
+            // (the settings are a window of their own, the same in every Deck app)
+            ShowSettings();
+            return;
+        }
         _page = page;
         if (Store.Current.Page != page) Store.Update(x => x.Page = page);
         foreach (var b in _navButtons)
@@ -146,10 +152,9 @@ internal sealed partial class MainWindow : Window
         {
             "layouts" => LayoutsPage(),
             "clean" => CleanPage(),
-            "settings" => SettingsPage(),
             _ => BoxesPage()
         };
-        _title.Text = page == "settings" ? "Settings" : Pages.FirstOrDefault(p => p.Page == page).Label ?? "Boxes";
+        _title.Text = Pages.FirstOrDefault(p => p.Page == page).Label ?? "Boxes";
         _body.Content = content;
     }
 
