@@ -256,6 +256,7 @@ internal sealed class App(bool startHidden) : Application
         menu.Items.Add(TrayMenu.Item("New box", G.Add, (_, _) => Desk.NewBox("New box")));
         menu.Items.Add(TrayMenu.Item("New folder portal…", G.Portal, (_, _) => NewPortal()));
         menu.Items.Add(TrayMenu.Item("Sort my desktop…", G.Sort, (_, _) => SortDesktop(null)));
+        menu.Items.Add(TrayMenu.Item("Arrange icons by kind", G.Sort, (_, _) => Desk.ArrangeByKind()));
         var undo = TrayMenu.Item("Undo", G.Restore, (_, _) => Desk.Undo());
         menu.Items.Add(undo);
         menu.Items.Add(TrayMenu.Separator());

@@ -19,8 +19,10 @@ internal sealed class UndoStep(string what)
     /// <summary>Where moved desktop items sat (they go back there).</summary>
     public Dictionary<string, (int X, int Y)> Spots { get; } = new(StringComparer.OrdinalIgnoreCase);
     public bool Recorded { get; set; }
+    /// <summary>Only icons were moved around on the desktop (Arrange by kind): undo puts them back in <see cref="Spots"/>.</summary>
+    public bool Arranged { get; init; }
 
-    public bool IsEmpty => Moves.Count == 0 && Copies.Count == 0 && Removed is null;
+    public bool IsEmpty => Moves.Count == 0 && Copies.Count == 0 && Removed is null && !(Arranged && Spots.Count > 0);
 }
 
 internal sealed partial class Desk
@@ -57,6 +59,12 @@ internal sealed partial class Desk
         var step = _undo[^1];
         _undo.RemoveAt(_undo.Count - 1);
         UndoChanged?.Invoke();
+        if (step.Arranged)
+        {
+            Refresh();
+            MoveOrLater(step.Spots);
+            return;
+        }
         _undoing = true;
 
         if (step.Removed is { } removed && Boxes.All(b => b.Id != removed.Id))

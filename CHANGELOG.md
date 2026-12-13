@@ -3,6 +3,15 @@
 What changed in each version of TidyDeck. The newest version is always on the
 [releases page](https://github.com/athathin/TidyDeck/releases/latest), and TidyDeck installs it by itself (Settings › Updates).
 
+## 0.2.0 (13 Dec 2026)
+
+New:
+- **Arrange icons by kind** (tray menu, and on the Boxes page): tidies the desktop without boxes. The icons line up
+  from the top left of the main screen in columns by what they are: This PC and the Recycle Bin, then folders, apps
+  and shortcuts, documents, pictures, videos and music, archives, and other files, each kind starting a column of its
+  own and sorted by name. Nothing is moved to another folder, only the icons' places change, and they keep clear of
+  your boxes. Undo puts every icon back where it was.
+
 ## 0.1.3 (13 Dec 2026)
 
 Bug fixes:

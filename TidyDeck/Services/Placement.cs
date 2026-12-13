@@ -121,6 +121,41 @@ internal static class Placement
         return result;
     }
 
+    /// <summary>
+    /// Spots for groups of icons laid out by kind (pure, tested): column by column from the top left of <paramref name="area"/>, each
+    /// group starting a new column so kinds never share one, skipping cells under <paramref name="taken"/> (boxes). A group that runs out
+    /// of room gets fewer spots.
+    /// </summary>
+    public static List<List<(int X, int Y)>> GroupColumns(IReadOnlyList<int> sizes, Rect area, IReadOnlyList<Rect> taken, Grid grid, Rect desktop)
+    {
+        var startX = desktop.X + grid.OffsetX + (int)Math.Ceiling((area.X - desktop.X - grid.OffsetX) / (double)grid.W) * grid.W;
+        var startY = desktop.Y + grid.OffsetY + (int)Math.Ceiling((area.Y - desktop.Y - grid.OffsetY) / (double)grid.H) * grid.H;
+        var columns = new List<List<(int X, int Y)>>();
+        for (var x = startX; x + grid.W - grid.OffsetX <= area.Right; x += grid.W)
+        {
+            var column = new List<(int X, int Y)>();
+            for (var y = startY; y + grid.H - grid.OffsetY <= area.Bottom; y += grid.H)
+                if (!taken.Any(t => t.Overlaps(Cell(x, y, grid)))) column.Add((x, y));
+            if (column.Count > 0) columns.Add(column);
+        }
+        var result = new List<List<(int X, int Y)>>();
+        var c = 0;
+        foreach (var size in sizes)
+        {
+            var spots = new List<(int X, int Y)>();
+            while (spots.Count < size && c < columns.Count)
+            {
+                var column = columns[c];
+                var take = Math.Min(size - spots.Count, column.Count);
+                spots.AddRange(column.Take(take));
+                // the column's rest stays empty when this group ends in it: the next kind starts a new column
+                c++;
+            }
+            result.Add(spots);
+        }
+        return result;
+    }
+
     /// <summary>The room an icon at (x, y) takes: its grid cell (the position is the icon's spot inside the cell).</summary>
     public static Rect Cell(int x, int y, Grid grid) => new(x - grid.OffsetX, y - grid.OffsetY, grid.W, grid.H);
 

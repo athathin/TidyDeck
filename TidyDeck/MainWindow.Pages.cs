@@ -15,6 +15,7 @@ internal sealed partial class MainWindow
     {
         var desk = Host.Desk;
         Action(Ui.Button(G.Sort, "Sort my desktop", () => Host.SortDesktop(this)));
+        Action(Ui.Button(G.Sort, "Arrange icons by kind", () => desk.ArrangeByKind()));
         Action(Ui.Button(G.Portal, "New folder portal", () => Host.NewPortal()));
         Action(Ui.Button(G.Add, "New box", () => desk.NewBox("New box"), "AccentButton"));
 
