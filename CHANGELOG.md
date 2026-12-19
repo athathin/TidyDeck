@@ -3,6 +3,12 @@
 What changed in each version of TidyDeck. The newest version is always on the
 [releases page](https://github.com/athathin/TidyDeck/releases/latest), and TidyDeck installs it by itself (Settings › System).
 
+## 0.3.1 (19 Dec 2026)
+
+Changed:
+- A new theme shows at once, no restart needed: the windows, the title bars and the tray menu change as soon as you pick
+  it, and Follow Windows follows Windows as it changes.
+
 ## 0.3.0 (13 Dec 2026)
 
 New:
