@@ -3,6 +3,12 @@
 What changed in each version of TidyDeck. The newest version is always on the
 [releases page](https://github.com/athathin/TidyDeck/releases/latest), and TidyDeck installs it by itself (Settings › System).
 
+## 0.3.3 (22 Dec 2026)
+
+Fixed:
+- An update whose download stalls no longer keeps TidyDeck from opening: after 30 seconds without any data it gives up, TidyDeck starts
+  as it is, and the update is tried again later.
+
 ## 0.3.2 (19 Dec 2026)
 
 Fixed:
