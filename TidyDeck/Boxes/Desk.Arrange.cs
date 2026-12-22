@@ -1,4 +1,3 @@
-using System.IO;
 using TidyDeck.Services;
 using TidyDeck.Shell;
 
