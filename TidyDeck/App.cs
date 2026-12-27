@@ -18,6 +18,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (FolderWindow.Asked(args)) return 0;
         Updater.Init("TidyDeck", Paths.Data, args, enabled: Environment.GetEnvironmentVariable("TIDYDECK_DATA") is not { Length: > 0 });
 
         if (args.Contains("--quit", StringComparer.OrdinalIgnoreCase)) { QuitRunning(); return 0; }
@@ -37,8 +38,20 @@ internal static class Program
         bool first;
         try { first = mutex.WaitOne(0); }
         catch (AbandonedMutexException) { first = true; }
+        // "TidyDeck.exe --toggle": hides or shows what is on the desktop, like a double-click on it (nothing to do without a running one)
+        var toggle = Asked.Is(args);
+        if (toggle && first)
+        {
+            mutex.ReleaseMutex();
+            return 1;
+        }
         if (!first)
         {
+            if (toggle)
+            {
+                Asked.Leave(args);
+                return 0;
+            }
             try { File.WriteAllText(Paths.ShowRequest, DateTime.UtcNow.ToString("O")); }
             catch (Exception e) { Log.Write(e, "Show request"); }
             return 0;
@@ -111,6 +124,7 @@ internal sealed class App(bool startHidden) : Application
         Desk.Start();
         CreateTray();
         WatchRequests();
+        Asked.Watch(Dispatcher, _ => Desk.SetHidden(!Desk.Hidden));
 
         if (!Store.Current.Welcomed)
         {

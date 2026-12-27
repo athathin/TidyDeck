@@ -3,6 +3,16 @@
 What changed in each version of TidyDeck. The newest version is always on the
 [releases page](https://github.com/athathin/TidyDeck/releases/latest), and TidyDeck installs it by itself (Settings › System).
 
+## 0.3.7 (27 Dec 2026)
+
+New:
+- Folders and "Show in folder" open in the program you use for folders, if that isn't File Explorer.
+- `TidyDeck.exe --toggle` hides or shows what is on the desktop, like a double-click on it, for shortcuts and other programs.
+
+Fixed:
+- A settings or data file that another program holds open for a moment no longer makes TidyDeck start empty, and a damaged one is kept as a copy.
+- Files on a drive without a Recycle Bin are no longer deleted for good without asking.
+
 ## 0.3.5 (24 Dec 2026)
 
 Security:

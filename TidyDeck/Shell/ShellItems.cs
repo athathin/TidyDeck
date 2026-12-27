@@ -116,12 +116,8 @@ internal static class ShellItems
         }
     }
 
-    /// <summary>Opens an Explorer window showing the items selected in their folder.</summary>
-    public static void ShowInFolder(string path)
-    {
-        try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + path + "\""); }
-        catch (Exception e) { Log.Write(e, "Show in folder"); }
-    }
+    /// <summary>Opens the folder of an item with it selected.</summary>
+    public static void ShowInFolder(string path) => DeckUpdates.FolderWindow.Show(path);
 
     // ---------- Windows' right-click menu ----------
 
@@ -383,14 +379,10 @@ internal static class ShellItems
         {
             try
             {
-                if (Directory.Exists(p))
-                    Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(p, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-                else if (File.Exists(p))
-                    Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(p, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-                else continue;
-                n++;
+                if (!Directory.Exists(p) && !File.Exists(p)) continue;
+                if (DeckUpdates.RecycleBin.Delete(p)) n++;
+                else Log.Write("Bin: it stayed: " + p);
             }
-            catch (OperationCanceledException) { }
             catch (Exception e) { Log.Write(e, "Bin " + p); }
         }
         return n;
